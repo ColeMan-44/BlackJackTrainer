@@ -42,3 +42,7 @@ For an existing Chromium installation, skip the browser download and run `CHROMI
 Strategy regression tests cover S17/H17 decisions, surrender eligibility, double fallbacks, no-DAS pairs, split-hand play, and Ace totals. Browser checks cover navigation, decisions, storage persistence, dealing locks, settlement, mobile horizontal overflow, first/middle/last seating, right-to-left dealing and play, correct counts, seven-seat layouts, local Show/Hide controls during play, active split-hand advice, and hole-card count visibility. Browser screenshots are written to `/tmp/blackjack-desktop.png` and `/tmp/blackjack-mobile.png`.
 
 The simulator is a practice aid, not a guarantee of returns. Exhaustive strategy validation, adaptive drills for missed hands, and full counting-system betting calibration remain future work.
+
+## Spanish 21
+
+Select **Spanish 21** from Home or open `spanish.html`. This independent practice table uses six Spanish decks, S17, one split, late surrender and double rescue. Open **Rules & bonus payouts** for the complete house rules. **Hint** ranks legal decisions by estimated net units with replacement, conditioned on the dealer check. The original drills and simulator use standard blackjack rules.

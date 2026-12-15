@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanish 21 · Black &amp; Jack</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:16px;max-width:780px;background:#091817;color:#fff8e6;font:16px/1.5 system-ui}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a,summary,strong{color:#ffd38b}
+h1{font: bold clamp(32px,7vw,54px) Georgia;margin:16px 0 0}
+small{color:#a9d5ca;letter-spacing:.1em;text-transform:uppercase}
+main{background:radial-gradient(ellipse at top,#165746,#0b302b);border:1px solid #467268;border-radius:22px;padding:16px;text-align:center;margin:16px 0}
+article{flex:1;min-width:0;padding:8px;border:1px solid transparent;border-radius:12px}
+.active{border-color:#ffd38b;background:#0002}
+.cards{display:flex;justify-content:center;padding:10px 0 10px 22px}
+i{display:grid;align-content:space-between;flex:none;background:#fff9eb;color:#132529;width:54px;height:78px;border-radius:7px;border:1px solid #bebaa9;margin-left:-22px;font:bold 21px/1 Georgia;text-align:left;padding:5px;box-shadow:-2px 2px 5px #0003}
+.red{color:#b12b39}
+.back{background:repeating-linear-gradient(45deg,#7a2934 0 4px,#a23f49 4px 6px);border:3px solid ivory}
+nav{justify-content:center}
+button{border:1px solid #71998e;color:inherit;background:#143e37;border-radius:12px;font:600 16px system-ui;padding:12px 16px;cursor:pointer}
+button:first-child{background:#ffd38b;color:#132529}
+button:hover{filter:brightness(1.2)}
+p{margin:12px 0}
+summary{cursor:pointer}
+details{margin-top:20px}
+#hint{text-align:center;color:#ffd38b}
+@media(max-width:540px){main{padding:8px}.row{display:block}button{padding:10px}article{padding:4px}.cards{padding-block:6px}}
+</style>
+<header><a href="index.html">← Black &amp; Jack</a><span id="stats"></span></header>
+<h1>Spanish 21</h1>
+<small>6 decks · No 10s · Stand on soft 17</small>
+<main>
+<div id="dealer"></div>
+<p id="message" role="status"></p>
+<div class="row" id="hands"></div>
+</main>
+<nav aria-label="Table actions"></nav>
+<p id="hint" aria-live="polite"></p>
+<details><summary>Rules &amp; bonus payouts</summary>
+<p>Practice for one unit per hand. Each deck has 48 cards. J, Q and K still count as ten. The dealer checks for blackjack before you act. Your 21 always wins, even against dealer blackjack. A natural pays 3:2.</p>
+<p>Split identical ranks once, including aces. You can hit split aces. Double on any number of cards, including after a split. After one double card, stand or rescue a live hand to lose only the original unit. Late surrender costs half a unit on your first two unsplit cards.</p>
+<p>Five, six and seven or more cards totaling 21 pay 3:2, 2:1 and 3:1 respectively. A 6-7-8 or 7-7-7 pays 3:2 mixed, 2:1 suited or 3:1 in spades. Bonuses apply after splitting. Doubles pay even money. No side bets, insurance or super bonus.</p>
+<p>Hints rank moves by estimated net units using an infinite shoe after the dealer check. Session scores reset on reload.</p>
+</details>
+<script src="spanish.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+let shoe=shuffle(), dealer=[], hands=[], turn=-1, net=0, rounds=0;
+const signed=n=>n>0?'+'+n:String(n);
+function deal(){
+  if(shoe.length<48) shoe=shuffle();
+  dealer=[shoe.pop(),shoe.pop()];
+  hands=[{cards:[shoe.pop(),shoe.pop()]}];
+  turn=total(dealer)===21 ? 1 : 0;
+  advance();
+}
+function advance(){
+  while(turn<hands.length && !moves(hands[turn]).length) turn++;
+  if(turn===hands.length){
+    if(hands.some(h=>!h.folded && total(h.cards)<21)){
+      while(total(dealer)<17) dealer.push(shoe.pop());
+    }
+    for(const h of hands){
+      h.result=payoff(h,dealer);
+      net+=h.result;
+    }
+    rounds++;
+    turn=-1;
+  }
+  render();
+}
+function act(move){
+  const h=hands[turn];
+  if(move==='Hint'){
+    el('hint').textContent='Estimated units · '+advice(h,dealer[0]).map(([m,v])=>m+' '+v.toFixed(2)).join(' · ');
+    return;
+  }
+  if(move==='Split'){
+    hands=h.cards.map(c=>({cards:[c,shoe.pop()],split:true}));
+  } else if(move==='Hit' || move==='Double'){
+    h.cards.push(shoe.pop());
+    h.doubled=move==='Double';
+  } else {
+    h.folded=move!=='Stand';
+    turn++;
+  }
+  advance();
+}
+function row(cards){
+  const spacing=Math.min(32,Math.floor((Math.min(innerWidth-110,230))/(cards.length-1)));
+  return '<div class="cards" style="padding-left:'+(54-spacing)+'px">'+cards.map(c=>
+    '<i style="margin-left:'+(spacing-54)+'px" class="'+(!c?'back':'♥♦'.includes(c[1])?'red':'')+'">'+
+    (c?c[0]+'<span>'+c[1]+'</span>':'')+'</i>').join('')+'</div>';
+}
+function render(){
+  const live=turn>=0;
+  el('stats').textContent=rounds+' rounds · '+signed(net)+' units';
+  el('dealer').innerHTML='Dealer · '+(live?total([dealer[0]]):total(dealer))+row(live?[dealer[0],null]:dealer);
+  el('hands').innerHTML=hands.map((h,i)=>
+    '<article class="'+(turn===i?'active':'')+'">'+(h.split?'Hand '+(i+1):'You')+' · '+total(h.cards)+
+    (h.doubled?' ×2':'')+row(h.cards)+(live?'':'<strong>'+
+    (h.folded?h.doubled?'Rescue':'Surrender':total(h.cards)>21?'Bust':h.result>0?'Win':h.result<0?'Loss':'Push')+
+    ' '+signed(h.result)+'</strong>')+'</article>').join('');
+  el('message').textContent=live?(hands[turn].doubled?'Keep the double or rescue?':hands.length>1?'Playing hand '+(turn+1):'Your move'):
+    rounds?'Round net · '+signed(hands.reduce((s,h)=>s+h.result,0)):'Every player 21 wins · Natural pays 3:2';
+  el('hint').textContent='';
+  document.querySelector('nav').replaceChildren(...(live?[...moves(hands[turn]),'Hint']:['Deal']).map(m=>{
+    const b=document.createElement('button');
+    b.textContent=m;
+    b.onclick=live?()=>act(m):deal;
+    return b;
+  }));
+}
+render();
+</script>
+</html>
